@@ -38,6 +38,7 @@ Options:
   -d, --delimiter <DELIMITER>  delimiter to use to separate cards (default: "\t")
   --cardLeft <LEFT>            defines left side of card (default: "<!--")
   --cardRight <RIGHT>          defines right side of card (default: "-->")
+  --removeCards                remove card marker blocks from markdown files
   -w, --clozeWrap <CLOZE>      defines cloze wrap option (default: "==")
   -c, --convert                triggers conversion (default: true)
   -h, --help                   display help for command
@@ -57,6 +58,16 @@ node index.ts -p "test"
 - Ankify will default to first user found in Anki profile folder
 - Images under the given folder will be copied to Anki's media folder
 - default card left and card right will be used
+
+### Remove card fronts from a folder of markdown files
+
+Use `--removeCards` to remove each card's marker and the text enclosed by the configured `cardLeft` and `cardRight` strings. All text outside those markers stays in place. This updates the Markdown files directly and does not require Anki to be installed or running.
+
+```
+node index.ts -p "test" --removeCards
+```
+
+Pass `--cardLeft` and `--cardRight` if the folder uses custom card markers.
 
 ### Different Anki User
 

@@ -8,6 +8,13 @@ export function findTags(MDData: string) {
     return tags;
 }
 
+/** Removes card markers and their enclosed front text from markdown content. */
+export function removeCards(MDContent: string, cardLeft: string, cardRight: string) {
+    const left = cardLeft.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const right = cardRight.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return MDContent.replace(new RegExp(`${left}[^]*?${right}`, "g"), "");
+}
+
 
 type Card = {
     id: string

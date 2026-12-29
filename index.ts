@@ -3,7 +3,7 @@
 import { join } from "path";
 import { readFile } from "fs/promises";
 import { createDir, getAnkiPath, getAnkiUserPath, getMDFiles, getImageFiles, writeToFile, copyImageFiles, deleteDir } from "./lib/utils.ts";
-import { AnkiCard, findTags } from "./lib/converter.ts";
+import { AnkiCard, findTags, removeCards } from "./lib/converter.ts";
 
 import { program } from 'commander'
 
@@ -19,6 +19,7 @@ program
     .option('-d, --delimiter <DELIMITER>', 'delimiter to use to separate cards', '\t')
     .option('--cardLeft <LEFT>', 'defines left side of card', '<!--')
     .option('--cardRight <RIGHT>', 'defines right side of card', '-->')
+    .option('--removeCards', 'remove card marker blocks from markdown files')
     .option('-w, --clozeWrap <CLOZE>', 'defines cloze wrap option', '==')
     .option('-c, --convert', 'triggers conversion', true)
 
@@ -27,19 +28,31 @@ if (!process.argv.slice(2).length) {
 }
 
 program.parse()
-const { listProfiles, profileName, delimiter, cardLeft, cardRight, clozeWrap, imagePath, MDPath } = program.opts()
+const { listProfiles, profileName, delimiter, cardLeft, cardRight, clozeWrap, imagePath, MDPath, removeCards: removeCardsMode } = program.opts()
 let { convert } = program.opts()
 
-const ankiPath = getAnkiPath()
-const ankiUserPath = await getAnkiUserPath(ankiPath)
-const ankiUser = profileName ? profileName : ankiUserPath[0]
-const ankiMediaPath = join(ankiPath, ankiUser, "collection.media");
-const imageSource = imagePath ? imagePath : MDPath
-
 async function mainFunc() {
+    if (!MDPath) throw new Error('Please specify a markdown folder with -p')
     const basicTXTPath = join(MDPath, "_txt", "basic.txt")
     const clozeTXTPath = join(MDPath, "_txt", "cloze.txt")
     let MDFileList = await getMDFiles(MDPath, true)
+
+    if (removeCardsMode) {
+        for (const file of MDFileList) {
+            const fileContent = await readFile(file, "utf-8")
+            await writeToFile(file, removeCards(fileContent, cardLeft, cardRight))
+            console.log(`removed cards from ${file}`)
+        }
+        console.log('Finished')
+        return
+    }
+
+    const ankiPath = getAnkiPath()
+    const ankiUserPath = await getAnkiUserPath(ankiPath)
+    const ankiUser = profileName ? profileName : ankiUserPath[0]
+    const ankiMediaPath = join(ankiPath, ankiUser, "collection.media");
+    const imageSource = imagePath ? imagePath : MDPath
+
     await deleteDir(join(MDPath, "_txt"))
     await createDir(join(MDPath, "_txt"));
 
@@ -75,10 +88,14 @@ async function mainFunc() {
 }
 
 if (listProfiles) {
+    const ankiPath = getAnkiPath()
+    const ankiUserPath = await getAnkiUserPath(ankiPath)
     console.log('Found anki users:', ankiUserPath)
     convert = false
 }
 
-if (convert) {
+if (removeCardsMode) {
+    mainFunc()
+} else if (convert) {
     mainFunc()
 }
